@@ -1,4 +1,4 @@
-import { BoxNumber, Flashcard } from '../types';
+import type { BoxNumber, Flashcard } from '../types';
 
 const BOX_INTERVALS: Record<BoxNumber, number> = {
   1: 1,

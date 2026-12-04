@@ -1,92 +1,113 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { AppData, Deck } from './types';
+import { loadAppData, saveAppData } from './storage/storage';
+import { DecksPage } from './pages/DecksPage';
 import './App.css';
 
-interface Task {
-  id: number;
-  title: string;
-  completed: boolean;
-}
+type Page = 'decks' | 'deck-detail' | 'study' | 'all-cards' | 'settings';
 
 function App() {
-  const [tasks, setTasks] = useState<Task[]>([
-    { id: 1, title: 'نصب Vite و اجرای پروژه', completed: true },
-    { id: 2, title: 'تحویل تمرین برنامه‌سازی وب', completed: false },
-  ]);
-  const [input, setInput] = useState<string>('');
+  const [initial] = useState(() => loadAppData());
+  const [data, setData] = useState<AppData>(initial.data);
+  const [storageWarning, setStorageWarning] = useState<boolean>(initial.hadError);
+  const [activePage, setActivePage] = useState<Page>('decks');
+  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
 
-  // اضافه کردن کار جدید (با کلیک یا زدن Enter)
-  const handleAddTask = (e: React.FormEvent) => {
-    e.preventDefault(); // جلوگیری از رفرش شدن صفحه هنگام ارسال فرم
-    const trimmed = input.trim();
-    if (!trimmed) return;
+  useEffect(() => {
+    saveAppData(data);
+  }, [data]);
 
-    const newTask: Task = {
-      id: Date.now(),
-      title: trimmed,
-      completed: false,
+  const handleAddDeck = (name: string) => {
+    const newDeck: Deck = {
+      id: crypto.randomUUID(),
+      name,
+      createdAt: Date.now(),
     };
-
-    setTasks([...tasks, newTask]);
-    setInput('');
+    setData((prev) => ({ ...prev, decks: [...prev.decks, newDeck] }));
   };
 
-  // تغییر وضعیت انجام‌شده / نشده
-  const toggleTask = (id: number) => {
-    setTasks(
-      tasks.map((task) =>
-        task.id === id ? { ...task, completed: !task.completed } : task
-      )
-    );
+  const handleEditDeck = (id: string, newName: string) => {
+    setData((prev) => ({
+      ...prev,
+      decks: prev.decks.map((d) => (d.id === id ? { ...d, name: newName } : d)),
+    }));
   };
 
-  // حذف یک کار از لیست
-  const deleteTask = (id: number) => {
-    setTasks(tasks.filter((task) => task.id !== id));
+  const handleDeleteDeck = (id: string) => {
+    setData((prev) => ({
+      ...prev,
+      decks: prev.decks.filter((d) => d.id !== id),
+      cards: prev.cards.filter((c) => c.deckId !== id),
+      activeSession:
+        prev.activeSession?.deckId === id ? null : prev.activeSession,
+    }));
+    if (selectedDeckId === id) {
+      setSelectedDeckId(null);
+      setActivePage('decks');
+    }
   };
-
-  const completedCount = tasks.filter((t) => t.completed).length;
 
   return (
-    <div className="container" dir="rtl">
-      <h1>لیست کارهای من</h1>
-      <p className="stats">
-        انجام‌شده: {completedCount} از {tasks.length}
-      </p>
+    <div className="app-shell" dir="rtl">
+      <header className="navbar">
+        <h1>جعبه لایتنر</h1>
+        <nav className="nav-links">
+          <button
+            className={activePage === 'decks' ? 'active' : ''}
+            onClick={() => setActivePage('decks')}
+          >
+            مجموعه‌ها
+          </button>
+          <button
+            className={activePage === 'study' ? 'active' : ''}
+            onClick={() => setActivePage('study')}
+          >
+            جلسه مطالعه
+          </button>
+          <button
+            className={activePage === 'all-cards' ? 'active' : ''}
+            onClick={() => setActivePage('all-cards')}
+          >
+            همه کارت‌ها
+          </button>
+          <button
+            className={activePage === 'settings' ? 'active' : ''}
+            onClick={() => setActivePage('settings')}
+          >
+            تنظیمات
+          </button>
+        </nav>
+      </header>
 
-      <form onSubmit={handleAddTask} className="task-form">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="کار جدید بنویس و Enter بزن..."
-        />
-        <button type="submit">اضافه کن</button>
-      </form>
-
-      {tasks.length === 0 ? (
-        <p className="empty">هیچ کاری در لیست نیست.</p>
-      ) : (
-        <ul className="task-list">
-          {tasks.map((task) => (
-            <li key={task.id} className={task.completed ? 'done' : ''}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={task.completed}
-                  onChange={() => toggleTask(task.id)}
-                />
-                <span>{task.title}</span>
-              </label>
-              <button
-                className="delete-btn"
-                onClick={() => deleteTask(task.id)}
-              >
-                حذف
-              </button>
-            </li>
-          ))}
-        </ul>
+      {storageWarning && (
+        <div className="error-banner">
+          داده‌های قبلی در حافظه مرورگر خراب بودند و با مقدار پیش‌فرض بازنشانی شدند.
+          <button onClick={() => setStorageWarning(false)}>بستن</button>
+        </div>
       )}
+
+      <main className="main-content">
+        {activePage === 'decks' && (
+          <DecksPage
+            decks={data.decks}
+            cards={data.cards}
+            onAddDeck={handleAddDeck}
+            onEditDeck={handleEditDeck}
+            onDeleteDeck={handleDeleteDeck}
+            onOpenDeck={(id) => {
+              setSelectedDeckId(id);
+              setActivePage('deck-detail');
+            }}
+          />
+        )}
+
+        {activePage === 'deck-detail' && (
+          <p>صفحه فلش‌کارت‌های مجموعه (در مرحله بعد می‌سازیم)</p>
+        )}
+        {activePage === 'study' && <p>صفحه جلسه مطالعه (در مرحله بعد)</p>}
+        {activePage === 'all-cards' && <p>صفحه همه کارت‌ها (در مرحله بعد)</p>}
+        {activePage === 'settings' && <p>صفحه تنظیمات (در مرحله بعد)</p>}
+      </main>
     </div>
   );
 }
