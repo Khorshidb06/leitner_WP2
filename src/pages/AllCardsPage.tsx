@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { Deck, Flashcard } from '../types';
 import { isCardDue } from '../logic/leitner';
 
@@ -11,16 +11,38 @@ interface AllCardsPageProps {
 
 type DueFilter = 'all' | 'due' | 'not-due';
 
+const VALID_BOXES = new Set(['1', '2', '3', '4', '5']);
+
 export function AllCardsPage({
   decks,
   cards,
   onOpenDeck,
   onDeleteCard,
 }: AllCardsPageProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [deckFilter, setDeckFilter] = useState('all');
-  const [boxFilter, setBoxFilter] = useState('all');
-  const [dueFilter, setDueFilter] = useState<DueFilter>('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const searchQuery = searchParams.get('q') ?? '';
+
+  const rawDeck = searchParams.get('deck') ?? 'all';
+  const deckFilter =
+    rawDeck === 'all' || decks.some((d) => d.id === rawDeck) ? rawDeck : 'all';
+
+  const rawBox = searchParams.get('box') ?? 'all';
+  const boxFilter = VALID_BOXES.has(rawBox) ? rawBox : 'all';
+
+  const rawDue = searchParams.get('due');
+  const dueFilter: DueFilter =
+    rawDue === 'due' || rawDue === 'not-due' ? rawDue : 'all';
+
+  const updateParam = (key: 'q' | 'deck' | 'box' | 'due', value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === 'all') {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    setSearchParams(next, { replace: true });
+  };
 
   const deckNameMap = new Map(decks.map((d) => [d.id, d.name]));
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -49,10 +71,7 @@ export function AllCardsPage({
     dueFilter !== 'all';
 
   const resetFilters = () => {
-    setSearchQuery('');
-    setDeckFilter('all');
-    setBoxFilter('all');
-    setDueFilter('all');
+    setSearchParams({}, { replace: true });
   };
 
   return (
@@ -64,14 +83,14 @@ export function AllCardsPage({
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => updateParam('q', e.target.value)}
             placeholder="جست‌وجو در سوال یا پاسخ..."
             className="text-input"
           />
 
           <select
             value={deckFilter}
-            onChange={(e) => setDeckFilter(e.target.value)}
+            onChange={(e) => updateParam('deck', e.target.value)}
             className="select-input"
           >
             <option value="all">همه مجموعه‌ها</option>
@@ -84,7 +103,7 @@ export function AllCardsPage({
 
           <select
             value={boxFilter}
-            onChange={(e) => setBoxFilter(e.target.value)}
+            onChange={(e) => updateParam('box', e.target.value)}
             className="select-input"
           >
             <option value="all">همه جعبه‌ها</option>
@@ -97,7 +116,7 @@ export function AllCardsPage({
 
           <select
             value={dueFilter}
-            onChange={(e) => setDueFilter(e.target.value as DueFilter)}
+            onChange={(e) => updateParam('due', e.target.value)}
             className="select-input"
           >
             <option value="all">همه وضعیت‌ها</option>

@@ -8,12 +8,13 @@ import {
   useParams,
 } from 'react-router-dom';
 import type { AppData, Deck, Flashcard, StudySession } from './types';
-import { loadAppData, saveAppData } from './storage/storage';
+import { loadAppData, saveAppData, DEFAULT_APP_DATA } from './storage/storage';
 import { reviewCard } from './logic/leitner';
 import { createClozeCards, syncClozeGroupCards } from './logic/cloze';
 import type { ParsedClozeItem } from './logic/cloze';
 import { DecksPage } from './pages/DecksPage';
 import { AllCardsPage } from './pages/AllCardsPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { DeckDetailPage } from './pages/DeckDetailPage';
 import { StudySessionPage } from './pages/StudySessionPage';
 import './App.css';
@@ -261,6 +262,23 @@ function App() {
     return current;
   };
 
+  const handleToggleTestMode = (enabled: boolean) => {
+    setData((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, testModeMinutes: enabled },
+    }));
+  };
+
+  const handleImportData = (imported: AppData) => {
+    setData(imported);
+  };
+
+  const handleResetAllData = () => {
+    setData(DEFAULT_APP_DATA);
+  };
+
+
+
   return (
     <div className="app-shell" dir="rtl">
       <header className="navbar">
@@ -347,7 +365,14 @@ function App() {
           />
           <Route
             path="/settings"
-            element={<p>صفحه تنظیمات (گام بعدی)</p>}
+            element={
+              <SettingsPage
+                data={data}
+                onToggleTestMode={handleToggleTestMode}
+                onImportData={handleImportData}
+                onResetAllData={handleResetAllData}
+              />
+            }
           />
           <Route path="*" element={<Navigate to="/decks" replace />} />
         </Routes>
