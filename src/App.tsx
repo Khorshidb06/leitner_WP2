@@ -1,20 +1,89 @@
 import { useEffect, useState } from 'react';
-import type { AppData, Deck, Flashcard } from './types';
+import {
+  Navigate,
+  NavLink,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
+import type { AppData, Deck, Flashcard, StudySession } from './types';
 import { loadAppData, saveAppData } from './storage/storage';
-import { DecksPage } from './pages/DecksPage';
-import './App.css';
-import { DeckDetailPage } from './pages/DeckDetailPage';
+import { reviewCard } from './logic/leitner';
 import { createClozeCards, syncClozeGroupCards } from './logic/cloze';
 import type { ParsedClozeItem } from './logic/cloze';
+import { DecksPage } from './pages/DecksPage';
+import { DeckDetailPage } from './pages/DeckDetailPage';
+import { StudySessionPage } from './pages/StudySessionPage';
+import './App.css';
 
-type Page = 'decks' | 'deck-detail' | 'study' | 'all-cards' | 'settings';
+interface DeckDetailRouteProps {
+  decks: Deck[];
+  cards: Flashcard[];
+  onBack: () => void;
+  onAddStandardCard: (deckId: string, question: string, answer: string) => void;
+  onEditStandardCard: (cardId: string, question: string, answer: string) => void;
+  onAddClozeCards: (
+    deckId: string,
+    sourceText: string,
+    items: ParsedClozeItem[]
+  ) => void;
+  onEditClozeGroup: (
+    deckId: string,
+    groupId: string,
+    sourceText: string,
+    items: ParsedClozeItem[]
+  ) => void;
+  onDeleteCard: (cardId: string) => void;
+}
+
+function DeckDetailRoute({
+  decks,
+  cards,
+  onBack,
+  onAddStandardCard,
+  onEditStandardCard,
+  onAddClozeCards,
+  onEditClozeGroup,
+  onDeleteCard,
+}: DeckDetailRouteProps) {
+  const { deckId } = useParams<{ deckId: string }>();
+  const selectedDeck = decks.find((d) => d.id === deckId);
+
+  if (!selectedDeck) {
+    return (
+      <div className="empty-state">
+        <p>مجموعه مورد نظر پیدا نشد.</p>
+        <button className="secondary" onClick={onBack}>
+          بازگشت به مجموعه‌ها
+        </button>
+      </div>
+    );
+  }
+
+  const deckCards = cards.filter((c) => c.deckId === selectedDeck.id);
+
+  return (
+    <DeckDetailPage
+      deck={selectedDeck}
+      cards={deckCards}
+      onBack={onBack}
+      onAddStandardCard={onAddStandardCard}
+      onEditStandardCard={onEditStandardCard}
+      onAddClozeCards={onAddClozeCards}
+      onEditClozeGroup={onEditClozeGroup}
+      onDeleteCard={onDeleteCard}
+    />
+  );
+}
 
 function App() {
   const [initial] = useState(() => loadAppData());
   const [data, setData] = useState<AppData>(initial.data);
-  const [storageWarning, setStorageWarning] = useState<boolean>(initial.hadError);
-  const [activePage, setActivePage] = useState<Page>('decks');
-  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
+  const [storageWarning, setStorageWarning] = useState<boolean>(
+    initial.hadError
+  );
+  const navigate = useNavigate();
 
   useEffect(() => {
     saveAppData(data);
@@ -44,10 +113,6 @@ function App() {
       activeSession:
         prev.activeSession?.deckId === id ? null : prev.activeSession,
     }));
-    if (selectedDeckId === id) {
-      setSelectedDeckId(null);
-      setActivePage('decks');
-    }
   };
 
   const handleAddStandardCard = (
@@ -111,10 +176,88 @@ function App() {
   };
 
   const handleDeleteCard = (cardId: string) => {
+    setData((prev) => {
+      const remainingCards = prev.cards.filter((c) => c.id !== cardId);
+      let nextSession = prev.activeSession;
+
+      if (nextSession) {
+        const filteredIds = nextSession.cardIds.filter((id) => id !== cardId);
+        if (
+          filteredIds.length === 0 ||
+          nextSession.currentIndex >= filteredIds.length
+        ) {
+          nextSession = null;
+        } else {
+          nextSession = { ...nextSession, cardIds: filteredIds };
+        }
+      }
+
+      return {
+        ...prev,
+        cards: remainingCards,
+        activeSession: nextSession,
+      };
+    });
+  };
+
+  const handleStartSession = (
+    deckId: string,
+    cardIds: string[],
+    isTimed: boolean
+  ) => {
+    const newSession: StudySession = {
+      deckId,
+      cardIds,
+      currentIndex: 0,
+      correctCount: 0,
+      wrongCount: 0,
+      timedOutCount: 0,
+      boxChangedCount: 0,
+      isTimed,
+      startedAt: Date.now(),
+    };
+    setData((prev) => ({ ...prev, activeSession: newSession }));
+  };
+
+  const handleAnswerCard = (
+    cardId: string,
+    isCorrect: boolean,
+    isTimedOut: boolean
+  ): StudySession | null => {
+    const session = data.activeSession;
+    const card = data.cards.find((c) => c.id === cardId);
+    if (!session || !card) return null;
+
+    const { updatedCard, boxChanged } = reviewCard(
+      card,
+      isCorrect,
+      data.settings.testModeMinutes
+    );
+
+    const nextSession: StudySession = {
+      ...session,
+      currentIndex: session.currentIndex + 1,
+      correctCount: session.correctCount + (isCorrect ? 1 : 0),
+      wrongCount: session.wrongCount + (isCorrect ? 0 : 1),
+      timedOutCount: session.timedOutCount + (isTimedOut ? 1 : 0),
+      boxChangedCount: session.boxChangedCount + (boxChanged ? 1 : 0),
+    };
+
+    const isFinished = nextSession.currentIndex >= nextSession.cardIds.length;
+
     setData((prev) => ({
       ...prev,
-      cards: prev.cards.filter((c) => c.id !== cardId),
+      cards: prev.cards.map((c) => (c.id === cardId ? updatedCard : c)),
+      activeSession: isFinished ? null : nextSession,
     }));
+
+    return isFinished ? nextSession : null;
+  };
+
+  const handleEndSession = (): StudySession | null => {
+    const current = data.activeSession;
+    setData((prev) => ({ ...prev, activeSession: null }));
+    return current;
   };
 
   return (
@@ -122,30 +265,12 @@ function App() {
       <header className="navbar">
         <h1>جعبه لایتنر</h1>
         <nav className="nav-links">
-          <button
-            className={activePage === 'decks' ? 'active' : ''}
-            onClick={() => setActivePage('decks')}
-          >
-            مجموعه‌ها
-          </button>
-          <button
-            className={activePage === 'study' ? 'active' : ''}
-            onClick={() => setActivePage('study')}
-          >
-            جلسه مطالعه
-          </button>
-          <button
-            className={activePage === 'all-cards' ? 'active' : ''}
-            onClick={() => setActivePage('all-cards')}
-          >
-            همه کارت‌ها
-          </button>
-          <button
-            className={activePage === 'settings' ? 'active' : ''}
-            onClick={() => setActivePage('settings')}
-          >
-            تنظیمات
-          </button>
+          <NavLink to="/decks">مجموعه‌ها</NavLink>
+          <NavLink to="/study">
+            جلسه مطالعه {data.activeSession ? '(نیمه‌تمام)' : ''}
+          </NavLink>
+          <NavLink to="/all-cards">همه کارت‌ها</NavLink>
+          <NavLink to="/settings">تنظیمات</NavLink>
         </nav>
       </header>
 
@@ -157,41 +282,67 @@ function App() {
       )}
 
       <main className="main-content">
-        {activePage === 'decks' && (
-          <DecksPage
-            decks={data.decks}
-            cards={data.cards}
-            onAddDeck={handleAddDeck}
-            onEditDeck={handleEditDeck}
-            onDeleteDeck={handleDeleteDeck}
-            onOpenDeck={(id) => {
-              setSelectedDeckId(id);
-              setActivePage('deck-detail');
-            }}
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <Navigate
+                to={initial.data.activeSession ? '/study' : '/decks'}
+                replace
+              />
+            }
           />
-        )}
-
-        {activePage === 'deck-detail' && (() => {
-          const selectedDeck = data.decks.find((d) => d.id === selectedDeckId);
-          if (!selectedDeck) return <p>مجموعه‌ای انتخاب نشده است.</p>;
-          const deckCards = data.cards.filter((c) => c.deckId === selectedDeck.id);
-          return (
-            <DeckDetailPage
-              deck={selectedDeck}
-              cards={deckCards}
-              onBack={() => setActivePage('decks')}
-              onAddStandardCard={handleAddStandardCard}
-              onEditStandardCard={handleEditStandardCard}
-              onAddClozeCards={handleAddClozeCards}
-              onEditClozeGroup={handleEditClozeGroup}
-              onDeleteCard={handleDeleteCard}
-            />
-          );
-        })()}
-        
-        {activePage === 'study' && <p>صفحه جلسه مطالعه (در مرحله بعد)</p>}
-        {activePage === 'all-cards' && <p>صفحه همه کارت‌ها (در مرحله بعد)</p>}
-        {activePage === 'settings' && <p>صفحه تنظیمات (در مرحله بعد)</p>}
+          <Route
+            path="/decks"
+            element={
+              <DecksPage
+                decks={data.decks}
+                cards={data.cards}
+                onAddDeck={handleAddDeck}
+                onEditDeck={handleEditDeck}
+                onDeleteDeck={handleDeleteDeck}
+                onOpenDeck={(id) => navigate(`/deck/${id}`)}
+              />
+            }
+          />
+          <Route
+            path="/deck/:deckId"
+            element={
+              <DeckDetailRoute
+                decks={data.decks}
+                cards={data.cards}
+                onBack={() => navigate('/decks')}
+                onAddStandardCard={handleAddStandardCard}
+                onEditStandardCard={handleEditStandardCard}
+                onAddClozeCards={handleAddClozeCards}
+                onEditClozeGroup={handleEditClozeGroup}
+                onDeleteCard={handleDeleteCard}
+              />
+            }
+          />
+          <Route
+            path="/study"
+            element={
+              <StudySessionPage
+                decks={data.decks}
+                cards={data.cards}
+                activeSession={data.activeSession}
+                onStartSession={handleStartSession}
+                onAnswerCard={handleAnswerCard}
+                onEndSession={handleEndSession}
+              />
+            }
+          />
+          <Route
+            path="/all-cards"
+            element={<p>صفحه همه کارت‌ها (گام بعدی)</p>}
+          />
+          <Route
+            path="/settings"
+            element={<p>صفحه تنظیمات (گام بعدی)</p>}
+          />
+          <Route path="*" element={<Navigate to="/decks" replace />} />
+        </Routes>
       </main>
     </div>
   );
