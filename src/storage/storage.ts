@@ -110,3 +110,132 @@ export function saveAppData(data: AppData): void {
     // در صورت پر بودن حافظه مرورگر، از کرش کردن جلوگیری می‌شود
   }
 }
+
+export type ImportValidationResult =
+  | { ok: true; data: AppData }
+  | { ok: false; error: string };
+
+function isBoxNumber(value: unknown): value is BoxNumber {
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
+}
+
+export function validateImportedJson(rawText: string): ImportValidationResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    return { ok: false, error: 'فایل انتخاب‌شده فرمت JSON معتبر ندارد.' };
+  }
+
+  if (typeof parsed !== 'object' || parsed === null) {
+    return { ok: false, error: 'ساختار فایل JSON نامعتبر است.' };
+  }
+
+  const candidate = parsed as Record<string, unknown>;
+  if (!Array.isArray(candidate.decks) || !Array.isArray(candidate.cards)) {
+    return {
+      ok: false,
+      error: 'فایل باید شامل فهرست مجموعه‌ها (decks) و کارت‌ها (cards) باشد.',
+    };
+  }
+
+  const decks: Deck[] = [];
+  const deckIds = new Set<string>();
+
+  for (const item of candidate.decks) {
+    if (typeof item !== 'object' || item === null) {
+      return { ok: false, error: 'یکی از مجموعه‌ها ساختار نامعتبر دارد.' };
+    }
+    const d = item as Record<string, unknown>;
+    if (
+      typeof d.id !== 'string' ||
+      !d.id.trim() ||
+      typeof d.name !== 'string' ||
+      !d.name.trim() ||
+      typeof d.createdAt !== 'number' ||
+      !Number.isFinite(d.createdAt)
+    ) {
+      return { ok: false, error: 'اطلاعات یکی از مجموعه‌ها ناقص یا نامعتبر است.' };
+    }
+    if (deckIds.has(d.id)) {
+      return { ok: false, error: 'شناسه تکراری در مجموعه‌ها وجود دارد.' };
+    }
+    deckIds.add(d.id);
+    decks.push({
+      id: d.id,
+      name: d.name.trim(),
+      createdAt: d.createdAt,
+    });
+  }
+
+  const cards: Flashcard[] = [];
+  const cardIds = new Set<string>();
+
+  for (const item of candidate.cards) {
+    if (typeof item !== 'object' || item === null) {
+      return { ok: false, error: 'یکی از کارت‌ها ساختار نامعتبر دارد.' };
+    }
+    const c = item as Record<string, unknown>;
+    if (
+      typeof c.id !== 'string' ||
+      !c.id.trim() ||
+      typeof c.deckId !== 'string' ||
+      !deckIds.has(c.deckId) ||
+      typeof c.question !== 'string' ||
+      !c.question.trim() ||
+      typeof c.answer !== 'string' ||
+      !c.answer.trim() ||
+      !isBoxNumber(c.box) ||
+      typeof c.nextReviewAt !== 'number' ||
+      !Number.isFinite(c.nextReviewAt)
+    ) {
+      return {
+        ok: false,
+        error: 'اطلاعات یکی از کارت‌ها ناقص است یا به مجموعه نامعتبر اشاره دارد.',
+      };
+    }
+    if (cardIds.has(c.id)) {
+      return { ok: false, error: 'شناسه تکراری در کارت‌ها وجود دارد.' };
+    }
+    cardIds.add(c.id);
+
+    const card: Flashcard = {
+      id: c.id,
+      deckId: c.deckId,
+      question: c.question,
+      answer: c.answer,
+      box: c.box,
+      nextReviewAt: c.nextReviewAt,
+    };
+
+    if (typeof c.clozeGroupId === 'string' && c.clozeGroupId.trim()) {
+      card.clozeGroupId = c.clozeGroupId;
+    }
+    if (typeof c.clozeSourceText === 'string') {
+      card.clozeSourceText = c.clozeSourceText;
+    }
+    if (typeof c.clozeIndex === 'number' && Number.isFinite(c.clozeIndex)) {
+      card.clozeIndex = c.clozeIndex;
+    }
+
+    cards.push(card);
+  }
+
+  let testModeMinutes = false;
+  if (typeof candidate.settings === 'object' && candidate.settings !== null) {
+    const s = candidate.settings as Record<string, unknown>;
+    if (typeof s.testModeMinutes === 'boolean') {
+      testModeMinutes = s.testModeMinutes;
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      decks,
+      cards,
+      activeSession: null,
+      settings: { testModeMinutes },
+    },
+  };
+}

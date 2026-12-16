@@ -13,6 +13,7 @@ import { reviewCard } from './logic/leitner';
 import { createClozeCards, syncClozeGroupCards } from './logic/cloze';
 import type { ParsedClozeItem } from './logic/cloze';
 import { DecksPage } from './pages/DecksPage';
+import { AllCardsPage } from './pages/AllCardsPage';
 import { DeckDetailPage } from './pages/DeckDetailPage';
 import { StudySessionPage } from './pages/StudySessionPage';
 import './App.css';
@@ -335,7 +336,14 @@ function App() {
           />
           <Route
             path="/all-cards"
-            element={<p>صفحه همه کارت‌ها (گام بعدی)</p>}
+            element={
+              <AllCardsPage
+                decks={data.decks}
+                cards={data.cards}
+                onOpenDeck={(id) => navigate(`/deck/${id}`)}
+                onDeleteCard={handleDeleteCard}
+              />
+            }
           />
           <Route
             path="/settings"
