@@ -20,7 +20,7 @@ A simple and practical app for learning and reviewing lessons, vocabulary, and e
   * In **normal mode**, you can review at your own pace. If you click the wrong button by mistake, use **Undo** and **Redo** (or `Ctrl+Z` / `Ctrl+Y`) to fix your choice.
   * In **timed mode**, you have 15 seconds per card, with a red warning during the last 5 seconds to help you prepare for exam pressure.
 
-* **Pick Up Where You Left Off:** If you close or refresh the page in the middle of a study session, your progress is saved so you can continue right where you stopped.
+* **Pick Up Where You Left Off:** If you refresh the page in the middle of a study session, your progress is saved so you can continue right where you stopped.
 
 * **Fast Search and Filtering:** On the **All Cards** page, you can search across all questions and answers or filter cards by deck, box number, and due status.
 
@@ -50,9 +50,9 @@ To run the app on your computer, make sure **Node.js** is installed. Then open a
    npm run dev
    ```
 
-After running the second command, open the URL shown in the terminal (usually `http://localhost:5173`) in your browser.
+After running the second command, open the URL shown in the terminal in your browser.
 
-To build the final production version, run `npm run build`, and to preview it locally, run `npm run preview`.
+To build the final production version, run `npm run build`.
 
 ## Technologies Used
 
