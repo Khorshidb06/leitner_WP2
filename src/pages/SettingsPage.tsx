@@ -19,6 +19,7 @@ export function SettingsPage({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleExportJson = () => {
@@ -51,9 +52,13 @@ export function SettingsPage({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file || isImporting) return;
+
+    setFeedback(null);
+    setIsImporting(true);
 
     try {
+      //await new Promise((resolve) => setTimeout(resolve, 1500)); // موقت برای تست
       const text = await file.text();
       const result = validateImportedJson(text);
 
@@ -79,6 +84,8 @@ export function SettingsPage({
         type: 'error',
         text: 'خطا در خواندن فایل انتخاب‌شده.',
       });
+    } finally {
+      setIsImporting(false);
     }
   };
 
@@ -102,6 +109,12 @@ export function SettingsPage({
       {feedback && (
         <p className={feedback.type === 'error' ? 'error-msg' : 'success-msg'}>
           {feedback.text}
+        </p>
+      )}
+
+      {isImporting && (
+        <p className="loading-msg" role="status">
+          در حال خواندن و بررسی فایل...
         </p>
       )}
 
@@ -143,19 +156,24 @@ export function SettingsPage({
             type="file"
             accept=".json,application/json"
             onChange={handleFileChange}
+            disabled={isImporting}
             style={{ display: 'none' }}
           />
 
           <div className="actions">
-            <button onClick={handleExportJson}>دانلود پشتیبان (Export)</button>
+            <button onClick={handleExportJson} disabled={isImporting}>
+              دانلود پشتیبان (Export)
+            </button>
             <button
               className="secondary"
+              disabled={isImporting}
               onClick={() => fileInputRef.current?.click()}
             >
-              بازیابی از فایل (Import)
+              {isImporting ? 'در حال بررسی فایل...' : 'بازیابی از فایل (Import)'}
             </button>
           </div>
         </div>
+
 
         <div className="card-box">
           <h3>بازنشانی داده‌ها</h3>

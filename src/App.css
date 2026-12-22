@@ -5,17 +5,22 @@
   --surface-subtle: #f1f5f9;
   --text: #18181b;
   --muted: #64748b;
+  --on-primary: #ffffff;
 
   --primary: #0f766e;
   --primary-hover: #115e59;
   --primary-soft: #f0fdfa;
+  --primary-border: rgba(15, 118, 110, 0.25);
+  --primary-ring: rgba(15, 118, 110, 0.12);
 
   --danger: #e11d48;
   --danger-hover: #be123c;
   --danger-soft: #fff1f2;
+  --danger-border: rgba(225, 29, 72, 0.25);
 
   --border: #e2e8f0;
   --border-focus: #0f766e;
+  --switch-off: #cbd5e1;
 
   /* مقیاس ثابت فاصله و اندازه قلم */
   --space-xs: 6px;
@@ -23,6 +28,7 @@
   --space-md: 18px;
   --space-lg: 28px;
 
+  --text-xs: 0.78rem;
   --text-sm: 0.875rem;
   --text-base: 0.975rem;
   --text-lg: 1.2rem;
@@ -35,7 +41,9 @@
   --transition: 180ms ease;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -47,6 +55,12 @@ body {
   font-size: var(--text-base);
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
+}
+
+/* خنثی کردن وسط‌چین پیش‌فرض قالب Vite */
+#root {
+  width: 100%;
+  text-align: right;
 }
 
 button,
@@ -99,7 +113,7 @@ select {
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: 500;
-  padding: 8px 14px;
+  padding: var(--space-xs) var(--space-sm);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -107,7 +121,6 @@ select {
   transition: background var(--transition), color var(--transition),
     border-color var(--transition);
 }
-
 
 .nav-links a:hover {
   background: var(--surface-subtle);
@@ -117,7 +130,7 @@ select {
 .nav-links a.active {
   background: var(--primary-soft);
   color: var(--primary);
-  border-color: rgba(15, 118, 110, 0.25);
+  border-color: var(--primary-border);
   font-weight: 600;
 }
 
@@ -130,29 +143,34 @@ h2 {
 
 h3 {
   margin: 0 0 var(--space-xs);
-  font-size: 1.05rem;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 /* دکمه‌ها */
 button {
-  padding: 9px 16px;
+  padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary);
   font-weight: 500;
   cursor: pointer;
   transition: background var(--transition), transform var(--transition),
     border-color var(--transition), color var(--transition);
 }
 
-button:hover {
+button:not(:disabled):hover {
   background: var(--primary-hover);
 }
 
-button:active {
+button:not(:disabled):active {
   transform: scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 button.secondary {
@@ -161,22 +179,22 @@ button.secondary {
   border-color: var(--border);
 }
 
-button.secondary:hover {
+button.secondary:not(:disabled):hover {
   background: var(--surface-subtle);
 }
 
 button.danger {
   background: var(--danger-soft);
   color: var(--danger);
-  border-color: rgba(225, 29, 72, 0.2);
+  border-color: var(--danger-border);
 }
 
-button.danger:hover {
+button.danger:not(:disabled):hover {
   background: var(--danger);
-  color: #ffffff;
+  color: var(--on-primary);
 }
 
-/* فرم‌ها */
+/* فرم‌ها و ورودی‌ها */
 .inline-form {
   display: flex;
   flex-wrap: wrap;
@@ -184,27 +202,52 @@ button.danger:hover {
   margin-bottom: var(--space-md);
 }
 
-.inline-form input:not([type='checkbox']){
-  flex: 1;
-  min-width: 210px;
-  padding: 10px 14px;
-  background: var(--surface);
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.field-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text);
+}
+
+.text-input,
+.select-input,
+.inline-form input:not([type='checkbox']) {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
   outline: none;
   transition: border-color var(--transition), box-shadow var(--transition);
 }
 
-.inline-form input:focus {
+.text-input:focus,
+.select-input:focus,
+.inline-form input:not([type='checkbox']):focus {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.inline-form input:not([type='checkbox']) {
+  flex: 1;
+  min-width: min(210px, 100%);
+  width: auto;
+}
+
+.select-input {
+  cursor: pointer;
 }
 
 /* گرید و کارت‌ها */
 .deck-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
   gap: var(--space-md);
 }
 
@@ -220,6 +263,13 @@ button.danger:hover {
 .card-box:hover {
   box-shadow: var(--shadow-md);
   transform: translateY(-2px);
+}
+
+.study-card:hover,
+.study-setup:hover,
+.filter-panel:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
 }
 
 .card-box p {
@@ -238,14 +288,65 @@ button.danger:hover {
   margin-top: var(--space-md);
 }
 
+/* برچسب‌ها (Badges) */
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-sm);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-sm);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.badge-neutral {
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+
+.badge-primary {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.badge-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 /* پیام‌ها و وضعیت خالی */
+.error-msg,
+.success-msg,
+.loading-msg {
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  font-size: var(--text-sm);
+  margin: 0 0 var(--space-md);
+}
+
 .error-msg {
   color: var(--danger);
   background: var(--danger-soft);
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  margin: 0 0 var(--space-md);
+  border-color: var(--danger-border);
+}
+
+.success-msg {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+.loading-msg {
+  color: var(--text);
+  background: var(--surface-subtle);
+  border-color: var(--border);
 }
 
 .empty-state {
@@ -260,44 +361,15 @@ button.danger:hover {
 .error-banner {
   background: var(--danger-soft);
   color: var(--danger);
-  border: 1px solid rgba(225, 29, 72, 0.25);
+  border: 1px solid var(--danger-border);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
   margin-bottom: var(--space-md);
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-sm);
-}
-
-/* واکنش‌گرایی موبایل */
-@media (max-width: 600px) {
-  .app-shell {
-    padding: var(--space-sm);
-  }
-
-  .navbar {
-    padding: var(--space-md);
-  }
-
-  .nav-links {
-    width: 100%;
-  }
-
-  .nav-links a {
-    flex: 1;
-    text-align: center;
-  }
-}
-
-/* غیرفعال‌سازی انیمیشن برای کاربرانی که حرکت کمتر می‌خواهند */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
-    animation: none !important;
-  }
 }
 
 /* صفحه جلسه مطالعه */
@@ -315,19 +387,25 @@ button.danger:hover {
   margin-bottom: var(--space-md);
 }
 
+.study-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
 .study-card {
   padding: var(--space-lg);
 }
 
 .study-question {
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   margin: var(--space-md) 0;
 }
 
 .study-answer {
   background: var(--primary-soft);
-  border: 1px solid rgba(15, 118, 110, 0.2);
+  border: 1px solid var(--primary-border);
   padding: var(--space-md);
   border-radius: var(--radius-sm);
   margin-bottom: var(--space-md);
@@ -336,7 +414,7 @@ button.danger:hover {
 .timer-badge {
   display: inline-flex;
   align-items: center;
-  padding: 6px 12px;
+  padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   font-weight: 600;
@@ -346,12 +424,19 @@ button.danger:hover {
 .timer-badge.warning {
   background: var(--danger-soft);
   color: var(--danger);
-  border: 1px solid rgba(225, 29, 72, 0.35);
+  border: 1px solid var(--danger-border);
+}
+
+.undo-redo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
 }
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: var(--space-sm);
   margin: var(--space-md) 0;
 }
@@ -362,74 +447,30 @@ button.danger:hover {
   border-radius: var(--radius-sm);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.select-input {
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  min-width: 200px;
-}
-
-.checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-/* خنثی کردن وسط‌چین پیش‌فرض Vite */
-#root {
-  width: 100%;
-  text-align: right;
-}
-
-/* فرم شروع جلسه مطالعه */
-.study-setup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-xs);
 }
 
-.field-label {
-  font-size: var(--text-sm);
+.setup-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+.start-btn {
+  padding: var(--space-sm) var(--space-lg);
   font-weight: 600;
-  color: var(--text);
 }
 
-.select-input {
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  outline: none;
-  cursor: pointer;
-  transition: border-color var(--transition), box-shadow var(--transition);
-}
-
-.select-input:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-}
-
-/* کارت سوییچ حالت زمان‌دار */
+/* کارت سوییچ (Toggle Switch) */
 .toggle-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-md);
-  padding: 12px 16px;
+  padding: var(--space-sm) var(--space-md);
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -438,7 +479,7 @@ button.danger:hover {
 }
 
 .toggle-card:hover {
-  border-color: rgba(15, 118, 110, 0.35);
+  border-color: var(--primary-border);
 }
 
 .toggle-title {
@@ -446,7 +487,6 @@ button.danger:hover {
   font-size: var(--text-base);
 }
 
-/* دکمه سوییچ (Toggle Switch) */
 .switch {
   position: relative;
   display: inline-block;
@@ -464,9 +504,9 @@ button.danger:hover {
 .slider {
   position: absolute;
   inset: 0;
-  background: #cbd5e1;
+  background: var(--switch-off);
   border-radius: 999px;
-  transition: background var(--transition);
+  transition: background var(--transition), box-shadow var(--transition);
 }
 
 .slider::before {
@@ -476,9 +516,9 @@ button.danger:hover {
   height: 20px;
   left: 3px;
   top: 3px;
-  background: #ffffff;
+  background: var(--surface);
   border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-sm);
   transition: transform var(--transition);
 }
 
@@ -490,18 +530,8 @@ button.danger:hover {
   transform: translateX(20px);
 }
 
-.setup-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  padding-top: var(--space-xs);
-}
-
-.start-btn {
-  padding: 11px 22px;
-  font-weight: 600;
+.switch input:focus-visible + .slider {
+  box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 /* صفحه همه کارت‌ها و فیلترها */
@@ -511,24 +541,8 @@ button.danger:hover {
 
 .filter-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: var(--space-sm);
-}
-
-.text-input {
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  outline: none;
-  transition: border-color var(--transition), box-shadow var(--transition);
-}
-
-.text-input:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
 }
 
 .filter-footer {
@@ -540,65 +554,11 @@ button.danger:hover {
   margin-top: var(--space-md);
 }
 
-.badge-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: var(--space-sm);
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.badge-neutral {
-  background: var(--surface-subtle);
-  color: var(--muted);
-}
-
-.badge-primary {
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
 /* صفحه تنظیمات */
 .settings-stack {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-}
-
-.success-msg {
-  color: var(--primary);
-  background: var(--primary-soft);
-  border: 1px solid rgba(15, 118, 110, 0.25);
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  margin: 0 0 var(--space-md);
-}
-
-/* نوار Undo / Redo در جلسه مطالعه عادی */
-.undo-redo-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-md);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
-}
-
-button.secondary:disabled:hover {
-  background: var(--surface);
 }
 
 /* صفحه آزمون نوشتاری و کارنامه */
@@ -616,12 +576,12 @@ button.secondary:disabled:hover {
 
 .written-feedback.is-correct {
   background: var(--primary-soft);
-  border-color: rgba(15, 118, 110, 0.25);
+  border-color: var(--primary-border);
 }
 
 .written-feedback.is-wrong {
   background: var(--danger-soft);
-  border-color: rgba(225, 29, 72, 0.25);
+  border-color: var(--danger-border);
 }
 
 .review-list {
@@ -646,7 +606,37 @@ button.secondary:disabled:hover {
   border-right-color: var(--danger);
 }
 
-.badge-danger {
-  background: var(--danger-soft);
-  color: var(--danger);
+/* واکنش‌گرایی موبایل */
+@media (max-width: 600px) {
+  .app-shell {
+    padding: var(--space-sm);
+  }
+
+  .navbar {
+    padding: var(--space-md);
+  }
+
+  .nav-links {
+    width: 100%;
+  }
+
+  .nav-links a {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .study-card {
+    padding: var(--space-md);
+  }
+}
+
+/* غیرفعال‌سازی انیمیشن برای کاربرانی که حرکت کمتر می‌خواهند */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

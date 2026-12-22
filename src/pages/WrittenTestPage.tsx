@@ -137,9 +137,6 @@ export function WrittenTestPage({ decks, cards }: WrittenTestPageProps) {
       <section className="study-wrapper">
         <div className="card-box study-card">
           <h2>کارنامه آزمون نوشتاری</h2>
-          <p className="meta">
-            این آزمون مستقل از سیستم لایتنر است و جعبه هیچ کارتی تغییر نکرده است.
-          </p>
 
           <div className="summary-grid">
             <div className="stat-item">
@@ -296,7 +293,7 @@ export function WrittenTestPage({ decks, cards }: WrittenTestPageProps) {
   // ۳. صفحه تنظیمات و شروع آزمون
   return (
     <section className="study-wrapper">
-      <h2>آزمون نوشتاری مستقل</h2>
+      <h2>آزمون نوشتاری</h2>
 
       {cards.length === 0 ? (
         <p className="empty-state">
@@ -305,8 +302,8 @@ export function WrittenTestPage({ decks, cards }: WrittenTestPageProps) {
       ) : (
         <div className="card-box study-setup">
           <p className="meta">
-            در این بخش می‌توانید دانش خود را با تایپ پاسخ بسنجید. نتایج این
-            آزمون تاثیری روی جعبه‌ها و زمان‌بندی مرور لایتنر ندارد.
+            در این بخش می‌توانید دانش خود را با نوشتن پاسخ بسنجید. نتایج این
+            آزمون تاثیری روی جعبه‌ها و زمان‌بندی مرور ندارد.
           </p>
 
           <div className="form-group">
