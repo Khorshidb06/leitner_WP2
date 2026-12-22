@@ -17,6 +17,11 @@ import { AllCardsPage } from './pages/AllCardsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { DeckDetailPage } from './pages/DeckDetailPage';
 import { StudySessionPage } from './pages/StudySessionPage';
+import {
+  applyStudyRedo,
+  applyStudyUndo,
+  createHistoryEntry,
+} from './logic/studyHistory';
 import './App.css';
 
 interface DeckDetailRouteProps {
@@ -183,14 +188,23 @@ function App() {
       let nextSession = prev.activeSession;
 
       if (nextSession) {
+        const removedIdx = nextSession.cardIds.indexOf(cardId);
         const filteredIds = nextSession.cardIds.filter((id) => id !== cardId);
-        if (
-          filteredIds.length === 0 ||
-          nextSession.currentIndex >= filteredIds.length
-        ) {
+        const adjustedIndex =
+          removedIdx !== -1 && removedIdx < nextSession.currentIndex
+            ? Math.max(0, nextSession.currentIndex - 1)
+            : nextSession.currentIndex;
+
+        if (filteredIds.length === 0 || adjustedIndex >= filteredIds.length) {
           nextSession = null;
         } else {
-          nextSession = { ...nextSession, cardIds: filteredIds };
+          nextSession = {
+            ...nextSession,
+            cardIds: filteredIds,
+            currentIndex: adjustedIndex,
+            history: nextSession.history.filter((e) => e.cardId !== cardId),
+            redoStack: nextSession.redoStack.filter((e) => e.cardId !== cardId),
+          };
         }
       }
 
@@ -217,6 +231,8 @@ function App() {
       boxChangedCount: 0,
       isTimed,
       startedAt: Date.now(),
+      history: [],
+      redoStack: [],
     };
     setData((prev) => ({ ...prev, activeSession: newSession }));
   };
@@ -236,6 +252,10 @@ function App() {
       data.settings.testModeMinutes
     );
 
+    const historyEntry = session.isTimed
+      ? null
+      : createHistoryEntry(card, updatedCard, isCorrect, boxChanged);
+
     const nextSession: StudySession = {
       ...session,
       currentIndex: session.currentIndex + 1,
@@ -243,6 +263,10 @@ function App() {
       wrongCount: session.wrongCount + (isCorrect ? 0 : 1),
       timedOutCount: session.timedOutCount + (isTimedOut ? 1 : 0),
       boxChangedCount: session.boxChangedCount + (boxChanged ? 1 : 0),
+      history: historyEntry
+        ? [...session.history, historyEntry]
+        : session.history,
+      redoStack: [],
     };
 
     const isFinished = nextSession.currentIndex >= nextSession.cardIds.length;
@@ -260,6 +284,33 @@ function App() {
     const current = data.activeSession;
     setData((prev) => ({ ...prev, activeSession: null }));
     return current;
+  };
+
+  const handleUndoAnswer = () => {
+    setData((prev) => {
+      if (!prev.activeSession) return prev;
+      const result = applyStudyUndo(prev.cards, prev.activeSession);
+      if (!result) return prev;
+      return {
+        ...prev,
+        cards: result.cards,
+        activeSession: result.session,
+      };
+    });
+  };
+
+  const handleRedoAnswer = (): StudySession | null => {
+    if (!data.activeSession) return null;
+    const result = applyStudyRedo(data.cards, data.activeSession);
+    if (!result) return null;
+
+    setData((prev) => ({
+      ...prev,
+      cards: result.cards,
+      activeSession: result.finishedSession ? null : result.session,
+    }));
+
+    return result.finishedSession;
   };
 
   const handleToggleTestMode = (enabled: boolean) => {
@@ -349,6 +400,8 @@ function App() {
                 onStartSession={handleStartSession}
                 onAnswerCard={handleAnswerCard}
                 onEndSession={handleEndSession}
+                onUndoAnswer={handleUndoAnswer}
+                onRedoAnswer={handleRedoAnswer}
               />
             }
           />

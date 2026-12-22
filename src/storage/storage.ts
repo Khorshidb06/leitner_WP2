@@ -1,4 +1,4 @@
-import type { AppData, BoxNumber, Deck, Flashcard, Settings, StudySession } from '../types';
+import type { AppData, BoxNumber, Deck, Flashcard, Settings, StudySession, StudyHistoryEntry,  } from '../types';
 
 const STORAGE_KEY = 'leitner_app_data_v1';
 
@@ -46,6 +46,27 @@ function isValidSettings(value: unknown): value is Settings {
   return typeof value.testModeMinutes === 'boolean';
 }
 
+function isValidHistoryEntry(value: unknown): value is StudyHistoryEntry {
+  if (typeof value !== 'object' || value === null) return false;
+  const e = value as Record<string, unknown>;
+  return (
+    typeof e.cardId === 'string' &&
+    typeof e.isCorrect === 'boolean' &&
+    typeof e.boxChanged === 'boolean' &&
+    isBoxNumber(e.prevBox) &&
+    typeof e.prevNextReviewAt === 'number' &&
+    Number.isFinite(e.prevNextReviewAt) &&
+    isBoxNumber(e.nextBox) &&
+    typeof e.nextNextReviewAt === 'number' &&
+    Number.isFinite(e.nextNextReviewAt)
+  );
+}
+
+function normalizeHistoryStack(value: unknown): StudyHistoryEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isValidHistoryEntry);
+}
+
 function isValidSession(value: unknown): value is StudySession {
   if (!isRecord(value)) return false;
   return (
@@ -89,9 +110,27 @@ export function loadAppData(): { data: AppData; hadError: boolean } {
       ? parsed.settings
       : DEFAULT_APP_DATA.settings;
 
-    const activeSession =
-      isValidSession(parsed.activeSession) && deckIds.has(parsed.activeSession.deckId)
-        ? parsed.activeSession
+    const cardIds = new Set(cards.map((c) => c.id));
+    const rawSession = parsed.activeSession;
+    const activeSession: StudySession | null =
+      isValidSession(rawSession) &&
+      deckIds.has(rawSession.deckId) &&
+      rawSession.currentIndex >= 0 &&
+      rawSession.currentIndex < rawSession.cardIds.length &&
+      cardIds.has(rawSession.cardIds[rawSession.currentIndex])
+        ? {
+            ...rawSession,
+            history: rawSession.isTimed
+              ? []
+              : normalizeHistoryStack(
+                  (rawSession as unknown as Record<string, unknown>).history
+                ),
+            redoStack: rawSession.isTimed
+              ? []
+              : normalizeHistoryStack(
+                  (rawSession as unknown as Record<string, unknown>).redoStack
+                ),
+          }
         : null;
 
     return {

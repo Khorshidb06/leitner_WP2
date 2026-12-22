@@ -14,6 +14,8 @@ interface StudySessionPageProps {
     isTimedOut: boolean
   ) => StudySession | null;
   onEndSession: () => StudySession | null;
+  onUndoAnswer: () => void;
+  onRedoAnswer: () => StudySession | null;
 }
 
 interface SessionSummary {
@@ -41,6 +43,9 @@ export function StudySessionPage({
   onStartSession,
   onAnswerCard,
   onEndSession,
+  onUndoAnswer,
+  onRedoAnswer,
+
 }: StudySessionPageProps) {
   const [selectedDeckId, setSelectedDeckId] = useState<string>(
     decks[0]?.id ?? ''
@@ -96,6 +101,37 @@ export function StudySessionPage({
     },
     [activeSession, currentCard, onAnswerCard, buildSummary]
   );
+
+  const handleRedo = useCallback(() => {
+    const finished = onRedoAnswer();
+    if (finished) {
+      setSummary(buildSummary(finished));
+    }
+  }, [onRedoAnswer, buildSummary]);
+
+  useEffect(() => {
+    if (!activeSession || activeSession.isTimed) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+
+      if (key === 'z' && !e.shiftKey) {
+        if (activeSession.history.length > 0) {
+          e.preventDefault();
+          onUndoAnswer();
+        }
+      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        if (activeSession.redoStack.length > 0) {
+          e.preventDefault();
+          handleRedo();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeSession, onUndoAnswer, handleRedo]);
 
   // ریست کردن وضعیت نمایش پاسخ و قفل هنگام رفتن به کارت بعدی
   useEffect(() => {
@@ -209,6 +245,27 @@ export function StudySessionPage({
             </button>
           </div>
         </div>
+
+        {!activeSession.isTimed && (
+          <div className="undo-redo-bar">
+            <button
+              className="secondary"
+              disabled={activeSession.history.length === 0}
+              onClick={onUndoAnswer}
+              title="بازگردانی آخرین پاسخ (Ctrl+Z)"
+            >
+              ↩ بازگردانی ({activeSession.history.length})
+            </button>
+            <button
+              className="secondary"
+              disabled={activeSession.redoStack.length === 0}
+              onClick={handleRedo}
+              title="انجام دوباره پاسخ (Ctrl+Y)"
+            >
+              ↪ انجام دوباره ({activeSession.redoStack.length})
+            </button>
+          </div>
+        )}
 
         <div className="card-box study-card">
           <p className="meta">جعبه {currentCard.box}</p>

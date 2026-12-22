@@ -6,6 +6,30 @@ export interface Deck {
   createdAt: number;
 }
 
+export interface StudyHistoryEntry {
+  cardId: string;
+  isCorrect: boolean;
+  boxChanged: boolean;
+  prevBox: BoxNumber;
+  prevNextReviewAt: number;
+  nextBox: BoxNumber;
+  nextNextReviewAt: number;
+}
+
+export interface StudySession {
+  deckId: string;
+  cardIds: string[];
+  currentIndex: number;
+  correctCount: number;
+  wrongCount: number;
+  timedOutCount: number;
+  boxChangedCount: number;
+  isTimed: boolean;
+  startedAt: number;
+  history: StudyHistoryEntry[];
+  redoStack: StudyHistoryEntry[];
+}
+
 export interface Flashcard {
   id: string;
   deckId: string;

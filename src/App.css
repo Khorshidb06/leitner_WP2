@@ -582,3 +582,21 @@ button.danger:hover {
   font-size: var(--text-sm);
   margin: 0 0 var(--space-md);
 }
+
+/* نوار Undo / Redo در جلسه مطالعه عادی */
+.undo-redo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+button.secondary:disabled:hover {
+  background: var(--surface);
+}
