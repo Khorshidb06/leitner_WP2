@@ -58,7 +58,7 @@ export function SettingsPage({
     setIsImporting(true);
 
     try {
-      //await new Promise((resolve) => setTimeout(resolve, 1500)); // موقت برای تست
+      //await new Promise((resolve) => setTimeout(resolve, 1500));
       const text = await file.text();
       const result = validateImportedJson(text);
 

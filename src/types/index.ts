@@ -43,18 +43,6 @@ export interface Flashcard {
   clozeIndex?: number;
 }
 
-export interface StudySession {
-  deckId: string;
-  cardIds: string[];       // ترتیب کارت‌های سررسید شده در این جلسه
-  currentIndex: number;
-  correctCount: number;
-  wrongCount: number;
-  timedOutCount: number;
-  boxChangedCount: number;
-  isTimed: boolean;
-  startedAt: number;
-}
-
 export interface Settings {
   testModeMinutes: boolean; // اگر true باشد فاصله‌ها به جای روز، دقیقه حساب می‌شوند
 }
