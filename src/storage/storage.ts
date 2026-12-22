@@ -1,4 +1,4 @@
-import type { AppData, BoxNumber, Deck, Flashcard, Settings, StudySession, StudyHistoryEntry,  } from '../types';
+import type { AppData, BoxNumber, Deck, Flashcard, Settings, StudySession,  } from '../types';
 
 const STORAGE_KEY = 'leitner_app_data_v1';
 
@@ -46,26 +46,6 @@ function isValidSettings(value: unknown): value is Settings {
   return typeof value.testModeMinutes === 'boolean';
 }
 
-function isValidHistoryEntry(value: unknown): value is StudyHistoryEntry {
-  if (typeof value !== 'object' || value === null) return false;
-  const e = value as Record<string, unknown>;
-  return (
-    typeof e.cardId === 'string' &&
-    typeof e.isCorrect === 'boolean' &&
-    typeof e.boxChanged === 'boolean' &&
-    isBoxNumber(e.prevBox) &&
-    typeof e.prevNextReviewAt === 'number' &&
-    Number.isFinite(e.prevNextReviewAt) &&
-    isBoxNumber(e.nextBox) &&
-    typeof e.nextNextReviewAt === 'number' &&
-    Number.isFinite(e.nextNextReviewAt)
-  );
-}
-
-function normalizeHistoryStack(value: unknown): StudyHistoryEntry[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter(isValidHistoryEntry);
-}
 
 function isValidSession(value: unknown): value is StudySession {
   if (!isRecord(value)) return false;
@@ -120,16 +100,8 @@ export function loadAppData(): { data: AppData; hadError: boolean } {
       cardIds.has(rawSession.cardIds[rawSession.currentIndex])
         ? {
             ...rawSession,
-            history: rawSession.isTimed
-              ? []
-              : normalizeHistoryStack(
-                  (rawSession as unknown as Record<string, unknown>).history
-                ),
-            redoStack: rawSession.isTimed
-              ? []
-              : normalizeHistoryStack(
-                  (rawSession as unknown as Record<string, unknown>).redoStack
-                ),
+            history: [],
+            redoStack: [],
           }
         : null;
 
@@ -144,7 +116,14 @@ export function loadAppData(): { data: AppData; hadError: boolean } {
 
 export function saveAppData(data: AppData): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        const dataToSave: AppData = {
+      ...data,
+      activeSession: data.activeSession
+        ? { ...data.activeSession, history: [], redoStack: [] }
+        : null,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+    
   } catch {
     // در صورت پر بودن حافظه مرورگر، از کرش کردن جلوگیری می‌شود
   }
