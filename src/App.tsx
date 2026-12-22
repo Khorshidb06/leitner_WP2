@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WrittenTestPage } from './pages/WrittenTestPage';
 import {
   Navigate,
   NavLink,
@@ -340,6 +341,7 @@ function App() {
             جلسه مطالعه {data.activeSession ? '(نیمه‌تمام)' : ''}
           </NavLink>
           <NavLink to="/all-cards">همه کارت‌ها</NavLink>
+          <NavLink to="/written-test">آزمون نوشتاری</NavLink>
           <NavLink to="/settings">تنظیمات</NavLink>
         </nav>
       </header>
@@ -361,6 +363,10 @@ function App() {
                 replace
               />
             }
+          />
+          <Route
+            path="/written-test"
+            element={<WrittenTestPage decks={data.decks} cards={data.cards} />}
           />
           <Route
             path="/decks"

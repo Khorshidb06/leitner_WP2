@@ -600,3 +600,53 @@ button:disabled {
 button.secondary:disabled:hover {
   background: var(--surface);
 }
+
+/* صفحه آزمون نوشتاری و کارنامه */
+.written-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.written-feedback {
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.written-feedback.is-correct {
+  background: var(--primary-soft);
+  border-color: rgba(15, 118, 110, 0.25);
+}
+
+.written-feedback.is-wrong {
+  background: var(--danger-soft);
+  border-color: rgba(225, 29, 72, 0.25);
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+.review-item {
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border-right: 4px solid var(--border);
+}
+
+.review-item.is-correct {
+  border-right-color: var(--primary);
+}
+
+.review-item.is-wrong {
+  border-right-color: var(--danger);
+}
+
+.badge-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
